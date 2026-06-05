@@ -1,0 +1,881 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ITSK — Fee Management Portal</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090f;
+  --bg2:#0c0f1a;
+  --glass:rgba(255,255,255,0.04);
+  --glass2:rgba(255,255,255,0.07);
+  --border:rgba(255,255,255,0.08);
+  --border2:rgba(255,255,255,0.14);
+  --cyan:#00e5c4;
+  --blue:#4f8cff;
+  --purple:#a855f7;
+  --gold:#fbbf24;
+  --red:#ff5e5e;
+  --text:#f0f4ff;
+  --sub:#7a8aaa;
+  --mono:'Space Mono',monospace;
+  --sans:'Plus Jakarta Sans',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+
+body{
+  font-family:var(--sans);
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+
+/* ── ANIMATED BG ── */
+.bg-canvas{
+  position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+}
+.bg-canvas span{
+  position:absolute;border-radius:50%;filter:blur(90px);opacity:0.18;animation:drift 18s infinite alternate ease-in-out;
+}
+.bg-canvas span:nth-child(1){width:600px;height:600px;background:var(--cyan);top:-200px;left:-200px;animation-duration:20s}
+.bg-canvas span:nth-child(2){width:500px;height:500px;background:var(--blue);bottom:-150px;right:-150px;animation-duration:25s;animation-delay:-8s}
+.bg-canvas span:nth-child(3){width:350px;height:350px;background:var(--purple);top:40%;left:40%;animation-duration:15s;animation-delay:-4s;opacity:0.10}
+@keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(40px,30px) scale(1.12)}}
+
+/* Noise grain overlay */
+body::after{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:1;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  opacity:0.35;
+}
+
+/* ── LAYOUT ── */
+.wrap{position:relative;z-index:2;max-width:980px;margin:0 auto;padding:0 20px 80px}
+
+/* ── HEADER ── */
+header{
+  text-align:center;padding:56px 0 40px;
+}
+.logo-ring{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:88px;height:88px;border-radius:24px;margin-bottom:20px;
+  background:linear-gradient(145deg,#0d1f3c,#0a1628);
+  border:1px solid rgba(0,229,196,0.3);
+  box-shadow:0 0 60px rgba(0,229,196,0.18),0 0 0 1px rgba(0,229,196,0.1) inset;
+  font-size:38px;position:relative;
+  animation:logoFloat 4s ease-in-out infinite;
+}
+@keyframes logoFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.logo-ring::after{
+  content:'';position:absolute;inset:-1px;border-radius:25px;
+  background:linear-gradient(145deg,rgba(0,229,196,0.25),rgba(79,140,255,0.15),transparent);
+  pointer-events:none;
+}
+header h1{
+  font-size:clamp(1.4rem,4vw,2.1rem);font-weight:800;
+  letter-spacing:-0.03em;line-height:1.15;
+  background:linear-gradient(135deg,#fff 30%,var(--cyan) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+}
+.header-tag{
+  display:inline-block;margin-top:10px;
+  font-family:var(--mono);font-size:0.7rem;letter-spacing:0.18em;text-transform:uppercase;
+  color:var(--sub);border:1px solid var(--border2);border-radius:20px;padding:5px 14px;
+}
+.header-divider{
+  height:1px;margin:36px auto 0;max-width:400px;
+  background:linear-gradient(90deg,transparent,var(--border2),transparent);
+}
+
+/* ── STATS ROW ── */
+.top-stats{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:14px;
+  margin:32px 0;
+}
+@media(max-width:540px){.top-stats{grid-template-columns:1fr 1fr;}}
+.tstat{
+  background:var(--glass);backdrop-filter:blur(12px);
+  border:1px solid var(--border);border-radius:14px;padding:18px 20px;
+  transition:border-color .2s,transform .2s;
+}
+.tstat:hover{border-color:var(--border2);transform:translateY(-2px)}
+.tstat .ts-label{font-size:0.65rem;color:var(--sub);text-transform:uppercase;letter-spacing:0.12em;font-family:var(--mono);margin-bottom:6px}
+.tstat .ts-val{font-size:1.5rem;font-weight:800;font-family:var(--mono)}
+.tstat .ts-sub{font-size:0.7rem;color:var(--sub);margin-top:2px}
+.c-cyan{color:var(--cyan)}.c-blue{color:var(--blue)}.c-gold{color:var(--gold)}
+
+/* ── BANK CARD ── */
+.bank-card{
+  position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#08192e 0%,#0b1526 50%,#091020 100%);
+  border:1px solid rgba(0,229,196,0.2);
+  border-radius:20px;padding:28px 32px;margin-bottom:28px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:18px;
+}
+.bank-card::before{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(135deg,rgba(0,229,196,0.06) 0%,transparent 60%);
+  pointer-events:none;
+}
+.bank-card::after{
+  content:'BK';position:absolute;right:24px;top:50%;transform:translateY(-50%);
+  font-size:100px;font-weight:800;font-family:var(--mono);
+  color:rgba(255,255,255,0.025);pointer-events:none;letter-spacing:-0.05em;
+}
+.bank-left{}
+.bank-eyebrow{
+  font-family:var(--mono);font-size:0.65rem;letter-spacing:0.15em;
+  text-transform:uppercase;color:var(--cyan);margin-bottom:6px;opacity:0.8;
+}
+.bank-name-txt{font-size:1.05rem;font-weight:700;color:var(--text)}
+.bank-num{
+  font-family:var(--mono);font-size:1.45rem;font-weight:700;
+  color:var(--cyan);letter-spacing:0.2em;margin-top:8px;
+  text-shadow:0 0 20px rgba(0,229,196,0.4);
+}
+.bank-num span{opacity:0.5;margin:0 2px}
+.bank-actions{display:flex;flex-direction:column;gap:10px;align-items:flex-end;z-index:1}
+.btn-primary{
+  background:linear-gradient(135deg,var(--cyan),#00b89e);
+  color:#000;border:none;border-radius:12px;padding:13px 28px;
+  font-family:var(--sans);font-weight:700;font-size:0.9rem;
+  cursor:pointer;transition:transform .15s,box-shadow .15s;white-space:nowrap;
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(0,229,196,0.3)}
+.btn-primary:active{transform:translateY(0)}
+
+/* ── SEARCH AREA ── */
+.search-section{margin-bottom:28px}
+.section-label{
+  font-family:var(--mono);font-size:0.65rem;letter-spacing:0.15em;
+  text-transform:uppercase;color:var(--sub);margin-bottom:10px;display:flex;align-items:center;gap:8px;
+}
+.section-label::before{content:'';display:block;width:16px;height:2px;background:var(--cyan);border-radius:2px}
+
+.search-wrap{
+  position:relative;display:flex;gap:12px;
+}
+.search-input-wrap{flex:1;position:relative}
+.search-icon{
+  position:absolute;left:16px;top:50%;transform:translateY(-50%);
+  color:var(--sub);font-size:16px;pointer-events:none;
+}
+#searchInput{
+  width:100%;background:var(--glass);
+  border:1px solid var(--border2);border-radius:14px;
+  padding:15px 18px 15px 44px;
+  color:var(--text);font-family:var(--sans);font-size:0.95rem;
+  outline:none;transition:border-color .2s,box-shadow .2s,background .2s;
+}
+#searchInput:focus{
+  border-color:var(--cyan);background:rgba(0,229,196,0.05);
+  box-shadow:0 0 0 4px rgba(0,229,196,0.1);
+}
+#searchInput::placeholder{color:var(--sub)}
+.btn-search{
+  background:var(--blue);color:#fff;border:none;
+  border-radius:14px;padding:15px 26px;
+  font-family:var(--sans);font-weight:700;font-size:0.9rem;
+  cursor:pointer;transition:background .2s,transform .15s;white-space:nowrap;
+}
+.btn-search:hover{background:#3a7ae0;transform:translateY(-1px)}
+
+/* SUGGESTIONS */
+.suggestions{
+  background:var(--bg2);backdrop-filter:blur(16px);
+  border:1px solid var(--border2);border-radius:14px;
+  margin-top:8px;overflow:hidden;display:none;
+  box-shadow:0 20px 60px rgba(0,0,0,0.5);
+}
+.sug-item{
+  display:flex;align-items:center;gap:14px;
+  padding:13px 18px;cursor:pointer;
+  transition:background .15s;border-bottom:1px solid var(--border);
+}
+.sug-item:last-child{border-bottom:none}
+.sug-item:hover{background:var(--glass2)}
+.sug-av{
+  width:38px;height:38px;border-radius:10px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;font-size:0.8rem;color:#fff;
+}
+.sug-info{flex:1}
+.sug-name{font-size:0.9rem;font-weight:600}
+.sug-id{font-size:0.72rem;color:var(--sub);font-family:var(--mono);margin-top:2px}
+.sug-class{
+  font-size:0.7rem;font-family:var(--mono);
+  padding:3px 8px;border-radius:6px;background:rgba(79,140,255,0.15);
+  color:var(--blue);white-space:nowrap;
+}
+
+/* ── STUDENT RESULT CARD ── */
+.result-card{
+  display:none;
+  background:var(--glass);backdrop-filter:blur(16px);
+  border:1px solid var(--border2);border-radius:20px;overflow:hidden;
+  animation:rise .4s cubic-bezier(.22,1,.36,1);
+}
+@keyframes rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* profile header */
+.rc-header{
+  display:flex;align-items:center;flex-wrap:wrap;gap:20px;
+  padding:28px 32px;
+  background:linear-gradient(135deg,rgba(79,140,255,0.07),rgba(0,229,196,0.04));
+  border-bottom:1px solid var(--border);
+  position:relative;overflow:hidden;
+}
+.rc-header::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 60% 100% at 0% 50%,rgba(0,229,196,0.08),transparent);
+  pointer-events:none;
+}
+.rc-avatar{
+  width:72px;height:72px;border-radius:18px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:1.6rem;color:#fff;
+  position:relative;z-index:1;
+  box-shadow:0 8px 24px rgba(0,0,0,0.3);
+}
+.rc-info{flex:1;min-width:0;position:relative;z-index:1}
+.rc-name{font-size:1.35rem;font-weight:800;letter-spacing:-0.02em}
+.rc-meta{
+  display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;
+}
+.meta-chip{
+  font-family:var(--mono);font-size:0.68rem;letter-spacing:0.05em;
+  padding:4px 10px;border-radius:7px;border:1px solid var(--border2);
+  color:var(--sub);
+}
+.rc-badge{
+  padding:8px 18px;border-radius:20px;font-weight:700;
+  font-size:0.75rem;letter-spacing:0.08em;text-transform:uppercase;
+  font-family:var(--mono);white-space:nowrap;
+  display:flex;align-items:center;gap:6px;
+}
+.badge-ok  {background:rgba(0,229,196,0.15);color:var(--cyan);border:1px solid rgba(0,229,196,0.25)}
+.badge-bad {background:rgba(255,94,94,0.15);color:var(--red);border:1px solid rgba(255,94,94,0.25)}
+.badge-mid {background:rgba(251,191,36,0.15);color:var(--gold);border:1px solid rgba(251,191,36,0.25)}
+
+/* finance rows */
+.rc-body{padding:28px 32px}
+.finance-grid{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px;
+}
+@media(max-width:560px){.finance-grid{grid-template-columns:1fr}}
+.fin-box{
+  background:rgba(255,255,255,0.03);
+  border:1px solid var(--border);border-radius:14px;
+  padding:20px 18px;text-align:center;
+  transition:border-color .2s,transform .2s;position:relative;overflow:hidden;
+}
+.fin-box:hover{border-color:var(--border2);transform:translateY(-2px)}
+.fin-box::before{
+  content:'';position:absolute;inset:0;
+  background:radial-gradient(circle at 50% 0%,rgba(255,255,255,0.04),transparent 70%);
+}
+.fin-label{
+  font-family:var(--mono);font-size:0.62rem;letter-spacing:0.14em;
+  text-transform:uppercase;color:var(--sub);margin-bottom:10px;
+}
+.fin-val{
+  font-family:var(--mono);font-size:1.15rem;font-weight:700;
+  line-height:1.2;
+}
+.fin-currency{font-size:0.6rem;color:var(--sub);margin-top:4px;font-family:var(--mono)}
+.f-white{color:var(--text)}.f-green{color:var(--cyan)}.f-red{color:var(--red)}
+
+/* progress */
+.prog-section{margin-bottom:28px}
+.prog-head{
+  display:flex;justify-content:space-between;align-items:baseline;
+  margin-bottom:10px;
+}
+.prog-title{font-size:0.8rem;font-weight:600;color:var(--sub)}
+.prog-pct{font-family:var(--mono);font-size:1rem;font-weight:700;color:var(--cyan)}
+.prog-track{
+  height:12px;background:rgba(255,255,255,0.07);border-radius:99px;overflow:visible;
+  position:relative;
+}
+.prog-fill{
+  height:100%;border-radius:99px;
+  background:linear-gradient(90deg,var(--blue),var(--cyan));
+  transition:width .9s cubic-bezier(.22,1,.36,1);
+  position:relative;
+  box-shadow:0 0 16px rgba(0,229,196,0.3);
+}
+.prog-fill::after{
+  content:'';position:absolute;right:-2px;top:50%;transform:translateY(-50%);
+  width:18px;height:18px;border-radius:50%;background:var(--cyan);
+  box-shadow:0 0 12px var(--cyan),0 0 0 3px rgba(0,229,196,0.2);
+  transition:opacity .3s;
+}
+.prog-fill[style*="width: 0%"]::after,.prog-fill[style*="width:0%"]::after{opacity:0}
+.prog-milestones{
+  display:flex;justify-content:space-between;margin-top:6px;
+}
+.prog-m{font-family:var(--mono);font-size:0.6rem;color:rgba(255,255,255,0.2)}
+
+/* history */
+.history-label{
+  font-family:var(--mono);font-size:0.65rem;letter-spacing:0.14em;
+  text-transform:uppercase;color:var(--sub);
+  margin-bottom:12px;display:flex;align-items:center;gap:8px;
+}
+.history-label::before{content:'';display:block;width:12px;height:2px;background:var(--blue);border-radius:2px}
+.hist-list{list-style:none;display:flex;flex-direction:column;gap:6px}
+.hist-item{
+  display:flex;align-items:center;gap:14px;
+  padding:13px 16px;border-radius:12px;
+  background:rgba(255,255,255,0.02);border:1px solid var(--border);
+  transition:background .15s,border-color .15s;font-size:0.85rem;
+}
+.hist-item:hover{background:rgba(255,255,255,0.05);border-color:var(--border2)}
+.hist-dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);flex-shrink:0;box-shadow:0 0 6px var(--cyan)}
+.hist-date{font-family:var(--mono);font-size:0.7rem;color:var(--sub);min-width:92px}
+.hist-desc{flex:1;color:var(--text);font-weight:500}
+.hist-amt{font-family:var(--mono);font-weight:700;color:var(--cyan);white-space:nowrap}
+.no-pay{
+  text-align:center;padding:28px;color:var(--sub);
+  font-size:0.85rem;background:rgba(255,94,94,0.04);
+  border:1px dashed rgba(255,94,94,0.2);border-radius:12px;
+}
+
+/* quick pay strip */
+.pay-strip{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  margin-top:24px;padding:18px 20px;
+  background:linear-gradient(135deg,rgba(0,229,196,0.06),rgba(79,140,255,0.06));
+  border:1px solid rgba(0,229,196,0.15);border-radius:14px;
+}
+.pay-strip p{font-size:0.85rem;color:var(--sub)}
+.pay-strip p strong{color:var(--text)}
+.btn-pay-now{
+  background:linear-gradient(135deg,var(--cyan),#00b89e);
+  color:#000;border:none;border-radius:10px;
+  padding:11px 24px;font-family:var(--sans);font-weight:700;font-size:0.85rem;
+  cursor:pointer;transition:transform .15s,box-shadow .15s;
+}
+.btn-pay-now:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,229,196,0.25)}
+
+/* ── NO RESULT ── */
+.no-result{
+  display:none;text-align:center;padding:64px 24px;
+  background:var(--glass);border:1px solid var(--border);border-radius:20px;
+}
+.no-result .nr-ico{font-size:56px;margin-bottom:16px;filter:grayscale(0.3)}
+.no-result h3{font-size:1.1rem;font-weight:700;margin-bottom:6px}
+.no-result p{color:var(--sub);font-size:0.85rem}
+
+/* ── MODAL ── */
+.overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.8);backdrop-filter:blur(8px);
+  z-index:100;display:none;align-items:center;justify-content:center;padding:20px;
+}
+.overlay.on{display:flex}
+.modal{
+  background:#0c1120;border:1px solid var(--border2);
+  border-radius:24px;padding:36px;max-width:480px;width:100%;
+  animation:popIn .3s cubic-bezier(.22,1,.36,1);
+  box-shadow:0 40px 100px rgba(0,0,0,0.7);
+}
+@keyframes popIn{from{opacity:0;transform:scale(0.88)}to{opacity:1;transform:scale(1)}}
+.modal-icon{
+  width:56px;height:56px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(0,229,196,0.2),rgba(79,140,255,0.15));
+  border:1px solid rgba(0,229,196,0.2);
+  display:flex;align-items:center;justify-content:center;
+  font-size:24px;margin-bottom:18px;
+}
+.modal h2{font-size:1.25rem;font-weight:800;margin-bottom:4px}
+.modal .modal-sub{color:var(--sub);font-size:0.85rem;margin-bottom:24px}
+.detail-row{
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(255,255,255,0.03);border:1px solid var(--border);
+  border-radius:12px;padding:14px 16px;margin-bottom:10px;gap:12px;
+}
+.dr-label{font-family:var(--mono);font-size:0.62rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--sub);margin-bottom:3px}
+.dr-val{font-family:var(--mono);font-size:0.95rem;font-weight:700;color:var(--text)}
+.dr-val.highlight{color:var(--cyan);letter-spacing:0.1em;text-shadow:0 0 14px rgba(0,229,196,0.35)}
+.copy-btn{
+  background:transparent;border:1px solid var(--border2);
+  color:var(--sub);border-radius:8px;padding:5px 12px;
+  font-family:var(--mono);font-size:0.68rem;cursor:pointer;
+  transition:all .15s;white-space:nowrap;flex-shrink:0;
+}
+.copy-btn:hover{border-color:var(--cyan);color:var(--cyan);background:rgba(0,229,196,0.08)}
+.modal-close{
+  width:100%;margin-top:18px;padding:13px;
+  background:rgba(255,255,255,0.04);border:1px solid var(--border);
+  border-radius:12px;color:var(--sub);font-family:var(--sans);font-size:0.9rem;
+  cursor:pointer;transition:background .15s,color .15s;
+}
+.modal-close:hover{background:rgba(255,255,255,0.08);color:var(--text)}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:28px;right:28px;z-index:200;
+  background:linear-gradient(135deg,var(--cyan),#00b89e);color:#000;
+  padding:13px 22px;border-radius:12px;font-weight:700;font-size:0.85rem;
+  transform:translateY(80px);opacity:0;pointer-events:none;
+  transition:all .35s cubic-bezier(.22,1,.36,1);
+  box-shadow:0 8px 30px rgba(0,229,196,0.35);
+  display:flex;align-items:center;gap:8px;
+}
+.toast.on{transform:translateY(0);opacity:1}
+
+/* ── FOOTER ── */
+footer{
+  text-align:center;padding-top:40px;border-top:1px solid var(--border);
+  margin-top:48px;color:var(--sub);font-size:0.75rem;font-family:var(--mono);
+  letter-spacing:0.06em;
+}
+footer strong{color:var(--text)}
+
+/* scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+</style>
+</head>
+<body>
+
+<div class="bg-canvas">
+  <span></span><span></span><span></span>
+</div>
+
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-ring">🎓</div>
+    <h1>International Technical<br>School of Kigali</h1>
+    <div class="header-tag">Student Fee Management Portal</div>
+    <div class="header-divider"></div>
+  </header>
+
+  <!-- TOP STATS -->
+  <div class="top-stats">
+    <div class="tstat">
+      <div class="ts-label">Total Students</div>
+      <div class="ts-val c-cyan" id="statTotal">11</div>
+      <div class="ts-sub">Enrolled this year</div>
+    </div>
+    <div class="tstat">
+      <div class="ts-label">Fully Cleared</div>
+      <div class="ts-val c-blue" id="statCleared">—</div>
+      <div class="ts-sub">100% paid</div>
+    </div>
+    <div class="tstat">
+      <div class="ts-label">Pending Balance</div>
+      <div class="ts-val c-gold" id="statPending">—</div>
+      <div class="ts-sub">Total outstanding</div>
+    </div>
+  </div>
+
+  <!-- BANK CARD -->
+  <div class="bank-card">
+    <div class="bank-left">
+      <div class="bank-eyebrow">Official School Account</div>
+      <div class="bank-name-txt">Bank of Kigali (BK) — ITSK</div>
+      <div class="bank-num">1000<span>·</span>4782<span>·</span>3391<span>·</span>00</div>
+    </div>
+    <div class="bank-actions">
+      <button class="btn-primary" onclick="openModal()">🏦 View Bank Details &amp; Pay</button>
+    </div>
+  </div>
+
+  <!-- SEARCH -->
+  <div class="search-section">
+    <div class="section-label">Search Student</div>
+    <div class="search-wrap">
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="searchInput" placeholder="Name, ID or class (e.g. GATETE, 025252, L4 NIT A)…"
+               autocomplete="off" oninput="onType()" onkeydown="onKey(event)">
+      </div>
+      <button class="btn-search" onclick="doSearch()">Search</button>
+    </div>
+    <div class="suggestions" id="suggestions"></div>
+  </div>
+
+  <!-- RESULT CARD -->
+  <div class="result-card" id="resultCard">
+    <div class="rc-header">
+      <div class="rc-avatar" id="rcAv"></div>
+      <div class="rc-info">
+        <div class="rc-name" id="rcName"></div>
+        <div class="rc-meta" id="rcMeta"></div>
+      </div>
+      <div class="rc-badge" id="rcBadge"></div>
+    </div>
+    <div class="rc-body">
+      <div class="finance-grid">
+        <div class="fin-box">
+          <div class="fin-label">Total Fees</div>
+          <div class="fin-val f-white" id="fTotal"></div>
+          <div class="fin-currency">RWF</div>
+        </div>
+        <div class="fin-box">
+          <div class="fin-label">Amount Paid</div>
+          <div class="fin-val f-green" id="fPaid"></div>
+          <div class="fin-currency">RWF</div>
+        </div>
+        <div class="fin-box">
+          <div class="fin-label">Remaining</div>
+          <div class="fin-val f-red" id="fRemain"></div>
+          <div class="fin-currency">RWF</div>
+        </div>
+      </div>
+
+      <div class="prog-section">
+        <div class="prog-head">
+          <span class="prog-title">Payment Completion</span>
+          <span class="prog-pct" id="pPct">0%</span>
+        </div>
+        <div class="prog-track">
+          <div class="prog-fill" id="pBar" style="width:0%"></div>
+        </div>
+        <div class="prog-milestones">
+          <span class="prog-m">0%</span>
+          <span class="prog-m">25%</span>
+          <span class="prog-m">50%</span>
+          <span class="prog-m">75%</span>
+          <span class="prog-m">100%</span>
+        </div>
+      </div>
+
+      <div class="history-label">Payment History</div>
+      <ul class="hist-list" id="hList"></ul>
+
+      <div class="pay-strip" id="payStrip">
+        <p>Ready to settle the balance? <strong>Pay directly to ITSK bank.</strong></p>
+        <button class="btn-pay-now" onclick="openModal()">Pay Now →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NO RESULT -->
+  <div class="no-result" id="noResult">
+    <div class="nr-ico">🔎</div>
+    <h3>Student not found</h3>
+    <p>Double-check the name or student ID and try again.</p>
+  </div>
+
+  <footer>
+    <strong>ITSK</strong> · International Technical School of Kigali · Kigali, Rwanda
+  </footer>
+</div>
+
+<!-- BANK MODAL -->
+<div class="overlay" id="overlay" onclick="closeOut(event)">
+  <div class="modal">
+    <div class="modal-icon">🏦</div>
+    <h2>Bank Payment Details</h2>
+    <p class="modal-sub">Make a direct transfer to the school account using the details below.</p>
+
+    <div class="detail-row">
+      <div><div class="dr-label">Bank Name</div><div class="dr-val">Bank of Kigali (BK)</div></div>
+    </div>
+    <div class="detail-row">
+      <div><div class="dr-label">Account Holder</div><div class="dr-val">International Technical School of Kigali</div></div>
+    </div>
+    <div class="detail-row">
+      <div><div class="dr-label">Account Number</div><div class="dr-val highlight">1000 4782 3391 00</div></div>
+      <button class="copy-btn" onclick="copyAcc()">⎘ Copy</button>
+    </div>
+    <div class="detail-row">
+      <div><div class="dr-label">SWIFT / BIC</div><div class="dr-val">BKIGRWRW</div></div>
+    </div>
+    <div class="detail-row">
+      <div><div class="dr-label">Branch</div><div class="dr-val">Kigali City Branch</div></div>
+    </div>
+    <div class="detail-row">
+      <div><div class="dr-label">Currency</div><div class="dr-val">RWF (Rwandan Franc)</div></div>
+    </div>
+
+    <button class="modal-close" onclick="closeModal()">✕ Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast">✓ Account number copied to clipboard!</div>
+
+<script>
+// ═══════════════════════════════════════════
+//  STUDENT DATABASE
+// ═══════════════════════════════════════════
+const STUDENTS = [
+  // ── NEW STUDENTS ──────────────────────────
+  {
+    id:"025252", name:"GATETE Pierrot",
+    cls:"L4 NIT A", total:380000,
+    payments:[
+      {date:"2025-01-18",desc:"Term 1 Fee",     amount:126000},
+      {date:"2025-03-22",desc:"Term 2 Fee",     amount:126000},
+    ]
+  },
+  {
+    id:"02424", name:"GASHAYIJA Divin",
+    cls:"L3 NIT A", total:350000,
+    payments:[
+      {date:"2025-01-20",desc:"Term 1 Fee",     amount:116000},
+      {date:"2025-04-05",desc:"Partial Term 2", amount:60000},
+    ]
+  },
+  {
+    id:"02323", name:"RWIGEMA Ian",
+    cls:"L3 NIT A", total:350000,
+    payments:[
+      {date:"2025-01-15",desc:"Term 1 Fee",     amount:116000},
+      {date:"2025-03-28",desc:"Term 2 Fee",     amount:116000},
+      {date:"2025-06-02",desc:"Term 3 Fee",     amount:116000},
+    ]
+  },
+  // ── EXISTING STUDENTS ─────────────────────
+  {
+    id:"ITSK-001", name:"Amina Uwimana",
+    cls:"S6 Science", total:450000,
+    payments:[
+      {date:"2025-01-15",desc:"Term 1 Fee",      amount:150000},
+      {date:"2025-03-20",desc:"Term 2 Fee",      amount:150000},
+      {date:"2025-06-01",desc:"Partial Term 3",  amount:75000},
+    ]
+  },
+  {
+    id:"ITSK-002", name:"Jean Pierre Nshimiyimana",
+    cls:"S5 Computer Science", total:450000,
+    payments:[
+      {date:"2025-01-10",desc:"Term 1 Fee",  amount:150000},
+      {date:"2025-03-18",desc:"Term 2 Fee",  amount:150000},
+      {date:"2025-06-05",desc:"Term 3 Fee",  amount:150000},
+    ]
+  },
+  {
+    id:"ITSK-003", name:"Marie Claire Ingabire",
+    cls:"S4 Mechanics", total:420000,
+    payments:[
+      {date:"2025-01-12",desc:"Term 1 Fee",  amount:140000},
+    ]
+  },
+  {
+    id:"ITSK-004", name:"Eric Habimana",
+    cls:"S6 Electronics", total:450000,
+    payments:[
+      {date:"2025-01-08",desc:"Term 1 Fee",  amount:150000},
+      {date:"2025-03-25",desc:"Term 2 Fee",  amount:100000},
+    ]
+  },
+  {
+    id:"ITSK-005", name:"Diane Uwase",
+    cls:"S5 Architecture", total:450000,
+    payments:[
+      {date:"2025-01-20",desc:"Term 1 Fee",  amount:150000},
+      {date:"2025-04-02",desc:"Term 2 Fee",  amount:150000},
+      {date:"2025-06-03",desc:"Term 3 Fee",  amount:150000},
+    ]
+  },
+  {
+    id:"ITSK-006", name:"Olivier Ndayishimiye",
+    cls:"S4 Civil Engineering", total:420000,
+    payments:[
+      {date:"2025-01-14",desc:"Term 1 Fee",  amount:140000},
+      {date:"2025-03-30",desc:"Partial Fee", amount:80000},
+    ]
+  },
+  {
+    id:"ITSK-007", name:"Grace Mutoni",
+    cls:"S6 IT", total:450000,
+    payments:[]
+  },
+  {
+    id:"ITSK-008", name:"Patrick Hakizimana",
+    cls:"S5 Electrical", total:450000,
+    payments:[
+      {date:"2025-01-11",desc:"Term 1 Fee",       amount:150000},
+      {date:"2025-03-22",desc:"Term 2 Partial",   amount:90000},
+    ]
+  },
+];
+
+// ═══════════════════════════════════════════
+//  AVATAR GRADIENTS
+// ═══════════════════════════════════════════
+const GRADS = [
+  "linear-gradient(135deg,#4f8cff,#00e5c4)",
+  "linear-gradient(135deg,#a855f7,#4f8cff)",
+  "linear-gradient(135deg,#f97316,#fbbf24)",
+  "linear-gradient(135deg,#00e5c4,#a855f7)",
+  "linear-gradient(135deg,#ec4899,#f97316)",
+  "linear-gradient(135deg,#3b82f6,#a855f7)",
+];
+function grad(i){ return GRADS[i % GRADS.length]; }
+
+// ═══════════════════════════════════════════
+//  INIT STATS
+// ═══════════════════════════════════════════
+(function initStats(){
+  const cleared = STUDENTS.filter(s=>{
+    const paid = s.payments.reduce((a,p)=>a+p.amount,0);
+    return paid >= s.total;
+  }).length;
+  const pending = STUDENTS.reduce((sum,s)=>{
+    const paid = s.payments.reduce((a,p)=>a+p.amount,0);
+    return sum + Math.max(0, s.total - paid);
+  },0);
+  document.getElementById('statCleared').textContent = cleared;
+  document.getElementById('statPending').textContent = fmtShort(pending);
+  document.getElementById('statTotal').textContent   = STUDENTS.length;
+})();
+
+function fmtShort(n){
+  if(n>=1000000) return (n/1000000).toFixed(1)+'M';
+  if(n>=1000)    return (n/1000).toFixed(0)+'K';
+  return n.toString();
+}
+
+function fmt(n){ return n.toLocaleString('fr-RW'); }
+
+function initials(name){
+  return name.trim().split(/\s+/).slice(0,2).map(w=>w[0].toUpperCase()).join('');
+}
+
+// ═══════════════════════════════════════════
+//  SEARCH
+// ═══════════════════════════════════════════
+function onType(){
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const box = document.getElementById('suggestions');
+  if(q.length < 2){ box.style.display='none'; return; }
+  const hits = STUDENTS.filter(s=>
+    s.name.toLowerCase().includes(q) ||
+    s.id.toLowerCase().includes(q) ||
+    s.cls.toLowerCase().includes(q)
+  ).slice(0,6);
+  if(!hits.length){ box.style.display='none'; return; }
+  box.innerHTML = hits.map((s,i)=>`
+    <div class="sug-item" onclick="pick('${s.id}')">
+      <div class="sug-av" style="background:${grad(STUDENTS.indexOf(s))}">${initials(s.name)}</div>
+      <div class="sug-info">
+        <div class="sug-name">${s.name}</div>
+        <div class="sug-id">${s.id}</div>
+      </div>
+      <div class="sug-class">${s.cls}</div>
+    </div>`).join('');
+  box.style.display='block';
+}
+
+function onKey(e){ if(e.key==='Enter') doSearch(); }
+
+function doSearch(){
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  document.getElementById('suggestions').style.display='none';
+  if(!q){ return; }
+  const hit = STUDENTS.find(s=>
+    s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q) || s.cls.toLowerCase().includes(q)
+  );
+  hit ? render(hit) : showNone(true);
+}
+
+function pick(id){
+  const s = STUDENTS.find(x=>x.id===id);
+  document.getElementById('searchInput').value = s.name;
+  document.getElementById('suggestions').style.display='none';
+  render(s);
+}
+
+// ═══════════════════════════════════════════
+//  RENDER STUDENT
+// ═══════════════════════════════════════════
+function render(s){
+  const idx  = STUDENTS.indexOf(s);
+  const paid = s.payments.reduce((a,p)=>a+p.amount,0);
+  const rem  = s.total - paid;
+  const pct  = Math.round((paid/s.total)*100);
+
+  // avatar
+  const av = document.getElementById('rcAv');
+  av.textContent = initials(s.name);
+  av.style.background = grad(idx);
+
+  // info
+  document.getElementById('rcName').textContent = s.name;
+  document.getElementById('rcMeta').innerHTML =
+    `<span class="meta-chip">ID: ${s.id}</span>
+     <span class="meta-chip">${s.cls}</span>
+     <span class="meta-chip">${s.payments.length} payment${s.payments.length!==1?'s':''}</span>`;
+
+  // badge
+  const badge = document.getElementById('rcBadge');
+  if(rem===0)       { badge.textContent='✓ Fully Cleared'; badge.className='rc-badge badge-ok'; }
+  else if(paid===0) { badge.textContent='⚠ Not Paid';      badge.className='rc-badge badge-bad'; }
+  else              { badge.textContent='◑ Partial';        badge.className='rc-badge badge-mid'; }
+
+  // finance
+  document.getElementById('fTotal').textContent  = fmt(s.total);
+  document.getElementById('fPaid').textContent   = fmt(paid);
+  document.getElementById('fRemain').textContent = fmt(rem);
+
+  // progress
+  document.getElementById('pPct').textContent = pct+'%';
+  setTimeout(()=>{ document.getElementById('pBar').style.width = pct+'%'; }, 100);
+
+  // history
+  const ul = document.getElementById('hList');
+  if(s.payments.length){
+    ul.innerHTML = [...s.payments].reverse().map(p=>`
+      <li class="hist-item">
+        <div class="hist-dot"></div>
+        <span class="hist-date">${p.date}</span>
+        <span class="hist-desc">${p.desc}</span>
+        <span class="hist-amt">+ ${fmt(p.amount)} RWF</span>
+      </li>`).join('');
+  } else {
+    ul.innerHTML='<div class="no-pay">📭 No payments recorded for this student yet.</div>';
+  }
+
+  // pay strip visibility
+  document.getElementById('payStrip').style.display = rem > 0 ? 'flex' : 'none';
+
+  // show/hide
+  document.getElementById('resultCard').style.display = 'block';
+  document.getElementById('noResult').style.display   = 'none';
+  // reset bar then animate
+  document.getElementById('pBar').style.width = '0%';
+  setTimeout(()=>{ document.getElementById('pBar').style.width = pct+'%'; }, 120);
+
+  document.getElementById('resultCard').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function showNone(show){
+  document.getElementById('resultCard').style.display = 'none';
+  document.getElementById('noResult').style.display   = show ? 'block' : 'none';
+}
+
+// ═══════════════════════════════════════════
+//  MODAL
+// ═══════════════════════════════════════════
+function openModal()  { document.getElementById('overlay').classList.add('on'); }
+function closeModal() { document.getElementById('overlay').classList.remove('on'); }
+function closeOut(e)  { if(e.target===document.getElementById('overlay')) closeModal(); }
+
+function copyAcc(){
+  navigator.clipboard.writeText('100047823391 00').then(()=>{
+    const t=document.getElementById('toast');
+    t.classList.add('on');
+    setTimeout(()=>t.classList.remove('on'),3000);
+  });
+}
+
+// close suggestions on outside click
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.search-section'))
+    document.getElementById('suggestions').style.display='none';
+});
+</script>
+</body>
+</html>
